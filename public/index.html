@@ -1,284 +1,330 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1e1433">
-<title>حاسبة Pi</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Sigma</title>
 <script src="https://sdk.minepi.com/pi-sdk.js"></script>
 <style>
-:root{
-  --bg:#1e1433; --panel:#2a1d47; --display:#150d26;
-  --key:#382859; --key-hi:#45336b; --op:#7c55d6; --op-hi:#8d68e6;
-  --gold:#f2b632; --gold-hi:#ffc84d; --text:#f4f0ff; --muted:#a99bcb;
-  --ok:#5bd6a0; --err:#ff7d8a; --line:rgba(255,255,255,.08);
-}
-*{box-sizing:border-box;margin:0}
-html,body{height:100%}
-body{
-  background:radial-gradient(1200px 600px at 50% -10%,#3a2566 0%,var(--bg) 60%);
-  color:var(--text);font-family:"IBM Plex Sans Arabic",system-ui,sans-serif;
-  display:flex;justify-content:center;align-items:flex-start;
-  padding:max(20px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));
-}
-.app{width:100%;max-width:400px}
+  :root{
+    --bg:#1e1433; --panel:#2a1d47; --card:#382859; --card2:#150d26;
+    --text:#f4f0ff; --muted:#a99bcb; --gold:#f2b632; --purple:#7c55d6;
+    --green:#2e8b57; --line:rgba(255,255,255,.09);
+  }
+  *{box-sizing:border-box;margin:0}
+  body{
+    min-height:100vh;background:radial-gradient(900px 500px at 50% -10%,#3a2566 0%,var(--bg) 60%);
+    color:var(--text);font-family:system-ui,-apple-system,sans-serif;
+    padding:24px 16px calc(24px + env(safe-area-inset-bottom));
+    display:flex;justify-content:center;align-items:flex-start;
+  }
+  .card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);
+    border-radius:22px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  h1{font-size:22px;display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .mark{width:34px;height:34px;border-radius:10px;background:var(--gold);color:var(--bg);
+    display:grid;place-items:center;font-weight:700;font-size:19px}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+  button{width:100%;padding:15px;border:0;border-radius:14px;background:var(--purple);
+    color:#fff;font-size:16px;font-weight:600;font-family:inherit;margin-top:10px;cursor:pointer}
+  button.alt{background:var(--green)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:500}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button:active{transform:scale(.99)}
+  .user{display:none;align-items:center;gap:8px;font-size:14px;margin-bottom:6px}
+  .user.show{display:flex}
+  .dot{width:8px;height:8px;border-radius:50%;background:#5bd6a0}
+  #app{display:none}
+  #app.show{display:block}
+  #status{margin-top:16px;font-size:14px;line-height:1.6;color:var(--muted);min-height:22px}
+  #status.ok{color:#5bd6a0}
+  #status.err{color:#ff7d8a}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
 
-/* الرأس */
-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
-.mark{width:34px;height:34px;border-radius:10px;background:var(--gold);color:var(--bg);
-  display:grid;place-items:center;font-size:20px;font-weight:700}
-.account{display:flex;align-items:center;gap:8px;font-size:14px}
-.chip{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;
-  background:var(--panel);border:1px solid var(--line);color:var(--text)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--ok)}
-.btn-login{font:inherit;font-weight:600;font-size:14px;border:0;cursor:pointer;
-  padding:9px 16px;border-radius:999px;background:var(--gold);color:var(--bg)}
-.btn-login:hover{background:var(--gold-hi)}
+  /* ===== اللعبة ===== */
+  .sep{height:1px;background:var(--line);margin:20px 0}
+  #game{display:none;margin-top:14px}
+  #game.show{display:block}
+  .bar{display:flex;justify-content:space-between;align-items:center;font-size:13px;
+    color:var(--muted);margin-bottom:10px;min-height:18px}
+  .bar b{color:var(--gold)}
+  .board{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .tile{aspect-ratio:1/1;border-radius:12px;background:var(--card);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:26px;cursor:pointer;user-select:none;
+    transition:background .15s,transform .1s;color:transparent}
+  .tile:active{transform:scale(.96)}
+  .tile.flip{background:var(--card2);color:var(--text)}
+  .tile.done{background:rgba(242,182,50,.14);border-color:rgba(242,182,50,.45);color:var(--text)}
+  .tile.done::after{content:"";}
 
-/* بطاقة الحاسبة */
-.calc{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:14px;
-  box-shadow:0 24px 60px rgba(0,0,0,.35)}
-.screen{direction:ltr;text-align:right;background:var(--display);border-radius:16px;
-  padding:16px 18px;min-height:112px;display:flex;flex-direction:column;justify-content:flex-end;
-  overflow:hidden}
-.expr{color:var(--muted);font-size:15px;min-height:22px;word-break:break-all;
-  font-variant-numeric:tabular-nums}
-.res{font-size:44px;font-weight:500;line-height:1.15;word-break:break-all;
-  font-variant-numeric:tabular-nums;transition:font-size .12s}
-.res.small{font-size:30px}
-.res.err{color:var(--err);font-size:26px}
-
-/* الأزرار */
-.pad{direction:ltr;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
-.pad.sci{grid-template-columns:repeat(3,1fr);margin-top:12px}
-.k{font:inherit;font-size:22px;font-weight:500;color:var(--text);background:var(--key);
-  border:0;border-radius:16px;height:58px;cursor:pointer;
-  transition:background .12s,transform .06s}
-.k:hover{background:var(--key-hi)}
-.k:active{transform:scale(.96)}
-.k.op{background:var(--op)} .k.op:hover{background:var(--op-hi)}
-.k.fn{background:transparent;border:1px solid var(--line);color:var(--muted);font-size:20px}
-.k.fn:hover{background:var(--key)}
-.k.eq{background:var(--gold);color:var(--bg);font-weight:700}
-.k.eq:hover{background:var(--gold-hi)}
-.k.sci{position:relative;height:48px;font-size:19px;background:var(--display);
-  border:1px solid var(--line)}
-.k.sci.locked{color:var(--muted)}
-.k.sci.locked::after{content:"🔒";position:absolute;top:5px;inset-inline-end:8px;font-size:10px}
-.k:focus-visible,.btn-login:focus-visible,.unlock:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-
-/* شريط الفتح */
-.unlock-card{display:none;margin-top:14px;align-items:center;justify-content:space-between;gap:12px;
-  padding:14px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
-.unlock-card.show{display:flex}
-.unlock-card p{font-size:14px;line-height:1.5}
-.unlock-card small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.unlock{font:inherit;font-weight:700;font-size:14px;border:0;cursor:pointer;white-space:nowrap;
-  padding:10px 16px;border-radius:12px;background:var(--gold);color:var(--bg)}
-.unlock:hover{background:var(--gold-hi)}
-.badge-ok{display:none;margin-top:14px;text-align:center;font-size:13px;color:var(--ok)}
-.badge-ok.show{display:block}
-
-/* إشعار */
-#toast{position:fixed;inset-inline:16px;bottom:max(20px,env(safe-area-inset-bottom));margin:auto;
-  max-width:360px;text-align:center;padding:12px 16px;border-radius:14px;font-size:14px;
-  background:#0f0820;border:1px solid var(--line);color:var(--text);
-  opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .2s,transform .2s}
-#toast.show{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media (max-width:360px){.k{height:52px;font-size:20px}.res{font-size:38px}}
+  /* ===== التقييم ===== */
+  .rate{display:none;margin-top:16px;padding:14px;border-radius:14px;
+    background:rgba(242,182,50,.08);border:1px solid rgba(242,182,50,.28);text-align:center}
+  .rate.show{display:block}
+  .rate p{font-size:14px;margin-bottom:10px}
+  .stars{display:flex;justify-content:center;gap:6px;direction:ltr}
+  .star{width:auto;background:none;border:0;padding:0;margin:0;font-size:28px;line-height:1;
+    color:rgba(255,255,255,.22);cursor:pointer}
+  .star.on{color:var(--gold)}
+  .rate .thanks{font-size:13px;color:#5bd6a0;margin-top:8px;min-height:18px}
+  .avg{font-size:12px;color:var(--muted);margin-top:10px}
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="brand"><span class="mark">π</span><span>حاسبة Pi</span></div>
-    <div class="account">
-      <span class="chip" id="userChip" hidden><span class="dot"></span><span id="userName"></span></span>
-      <button class="btn-login" id="loginBtn">تسجيل الدخول بـ Pi</button>
-    </div>
-  </header>
+<div class="card">
+  <h1><span class="mark">Σ</span> Sigma</h1>
+  <div class="sub">دفع واستلام Pi، وشوية لعب في النص</div>
 
-  <main class="calc">
-    <div class="screen" aria-live="polite">
-      <div class="expr" id="expr"></div>
-      <div class="res" id="res">0</div>
-    </div>
-    <div class="pad sci" id="sciPad" aria-label="الدوال العلمية"></div>
-    <div class="pad" id="grid"></div>
-  </main>
+  <div class="user" id="userBox"><span class="dot"></span><span id="userName"></span></div>
 
-  <div class="unlock-card" id="unlockCard">
-    <p>الدوال العلمية مقفلة<small>ادفع 1 Pi لفتح √ و x² و π</small></p>
-    <button class="unlock" id="payBtn">فتح بـ 1 Pi</button>
+  <div id="loginBox">
+    <button id="loginBtn">تسجيل الدخول بحساب Pi</button>
   </div>
-  <div class="badge-ok" id="premiumBadge">✓ الدوال العلمية مفتوحة</div>
+
+  <div id="app">
+    <button id="payBtn">ادفع 1 Pi للتطبيق</button>
+    <button id="sendBtn" class="alt">استلم 1 Pi من التطبيق</button>
+    <div class="hint">الاستلام متاح مرة واحدة لكل حساب.</div>
+  </div>
+
+  <div id="status"></div>
+
+  <div class="sep"></div>
+
+  <button id="gameToggle" class="ghost">العب لعبة الذاكرة</button>
+
+  <div id="game">
+    <div class="bar"><span>الحركات: <b id="moves">0</b></span><span id="win"></span></div>
+    <div class="board" id="board"></div>
+    <button id="resetBtn" class="ghost">لعبة جديدة</button>
+
+    <div class="rate" id="rateBox">
+      <p>قيّم اللعبة</p>
+      <div class="stars" id="stars"></div>
+      <div class="thanks" id="thanks"></div>
+      <div class="avg" id="avg"></div>
+    </div>
+  </div>
 </div>
-<div id="toast" role="status"></div>
 
 <script>
-let token = null, premium = false;
-let pendingIncomplete = null;
-const $ = id => document.getElementById(id);
-
-// التطبيق منشور ومفتوح من Pi Browser، فالوضع لازم يكون production (sandbox:false)
 const HAS_PI = typeof window.Pi !== 'undefined';
+const $ = (id) => document.getElementById(id);
+
+// التطبيق منشور وبيتفتح من Pi Browser، فالوضع لازم production
 if (HAS_PI) {
-  Pi.init({ version: "2.0", sandbox: false });
+  Pi.init({ version: '2.0', sandbox: false });
 } else {
   $('loginBtn').disabled = true;
-  $('loginBtn').textContent = 'افتح من Pi Browser';
+  $('loginBtn').textContent = 'افتح التطبيق من Pi Browser';
 }
 
-let toastTimer;
-function say(t){
-  const el = $('toast'); el.textContent = t; el.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+let token = null;
+let pendingIncomplete = null;
+
+function say(msg, kind) {
+  const el = $('status');
+  el.textContent = msg;
+  el.className = kind || '';
 }
 
-async function api(path, body){
-  const r = await fetch(path, {
-    method:'POST',
-    headers:{'Content-Type':'application/json', Authorization:'Bearer ' + token},
-    body: JSON.stringify(body || {})
+function api(url, body) {
+  return fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+    body: JSON.stringify(body || {}),
+  }).then(async (r) => {
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || 'حدث خطأ');
+    return j;
   });
-  const j = await r.json();
-  if(!r.ok) throw new Error(j.error || 'حدث خطأ');
-  return j;
 }
 
 // بيتنادى أثناء المصادقة قبل ما التوكن يوصل، فبنحفظ الدفعة ونكمّلها بعد الدخول
-function onIncompletePaymentFound(payment){
+function onIncompletePaymentFound(payment) {
   pendingIncomplete = payment;
 }
 
-async function finishIncomplete(){
-  if(!pendingIncomplete || !token) return;
-  const p = pendingIncomplete; pendingIncomplete = null;
-  try{ await api('/api/payments/incomplete', {payment: p}); setPremium(true); }catch(e){}
+async function finishIncomplete() {
+  if (!pendingIncomplete || !token) return;
+  const p = pendingIncomplete;
+  pendingIncomplete = null;
+  try {
+    const txid = p.transaction && p.transaction.txid;
+    if (txid) await api('/api/payments/complete', { paymentId: p.identifier, txid });
+  } catch (e) {}
 }
 
 $('loginBtn').onclick = async () => {
-  if(!HAS_PI) return say('افتح التطبيق من داخل Pi Browser، مش من متصفح عادي');
-  try{
-    $('loginBtn').disabled = true; $('loginBtn').textContent = 'جاري الدخول...';
-    const auth = await Pi.authenticate(['username','payments'], onIncompletePaymentFound);
-    token = auth.accessToken;
-    const me = await api('/api/signin');
-    $('userName').textContent = me.username;
-    $('userChip').hidden = false;
-    $('loginBtn').hidden = true;
-    setPremium(me.premium);
+  if (!HAS_PI) return say('افتح التطبيق من داخل Pi Browser', 'err');
+  $('loginBtn').disabled = true;
+  say('جاري تسجيل الدخول...');
+  try {
+    const auth = await Pi.authenticate(
+      ['username', 'payments', 'wallet_address'],
+      onIncompletePaymentFound
+    );
+    const r = await fetch('/api/signin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accessToken: auth.accessToken }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'فشل تسجيل الدخول');
+    token = j.token;
+    $('userName').textContent = j.username;
+    $('userBox').classList.add('show');
+    $('loginBox').style.display = 'none';
+    $('app').classList.add('show');
+    $('sendBtn').disabled = !j.canReceive;
     await finishIncomplete();
-    say('تم تسجيل الدخول');
-  }catch(e){
-    $('loginBtn').disabled = false; $('loginBtn').textContent = 'تسجيل الدخول بـ Pi';
-    say('تعذّر تسجيل الدخول. حاولي مرة أخرى');
+    say('تم تسجيل الدخول', 'ok');
+  } catch (e) {
+    $('loginBtn').disabled = false;
+    say('خطأ: ' + e.message, 'err');
   }
 };
 
 $('payBtn').onclick = () => {
-  if(!HAS_PI) return say('افتح التطبيق من داخل Pi Browser');
+  if (!HAS_PI) return say('افتح التطبيق من داخل Pi Browser', 'err');
+  say('جاري إنشاء الدفع...');
   Pi.createPayment(
-    {amount:1, memo:'فتح الدوال العلمية', metadata:{item:'scientific'}},
+    { amount: 1, memo: 'دفع 1 Pi لـ Sigma', metadata: { type: 'u2a' } },
     {
-      onReadyForServerApproval: id => api('/api/payments/approve',{paymentId:id}).catch(e => say(e.message)),
+      onReadyForServerApproval: (id) =>
+        api('/api/payments/approve', { paymentId: id }).catch((e) => say('خطأ: ' + e.message, 'err')),
       onReadyForServerCompletion: (id, txid) =>
-        api('/api/payments/complete',{paymentId:id, txid})
-          .then(() => { setPremium(true); say('تم الدفع. الدوال العلمية مفتوحة'); })
-          .catch(e => say(e.message)),
+        api('/api/payments/complete', { paymentId: id, txid })
+          .then(() => say('تم الدفع بنجاح', 'ok'))
+          .catch((e) => say('خطأ: ' + e.message, 'err')),
       onCancel: () => say('تم إلغاء الدفع'),
-      onError: (err) => say('فشل الدفع: ' + (err && err.message ? err.message : String(err || 'خطأ غير معروف')))
+      onError: (err) => say('فشل الدفع: ' + (err && err.message ? err.message : String(err || '')), 'err'),
     }
   );
 };
 
-function setPremium(v){
-  premium = v;
-  $('unlockCard').classList.toggle('show', !!token && !v);
-  $('premiumBadge').classList.toggle('show', v);
-  document.querySelectorAll('.k.sci').forEach(b => b.classList.toggle('locked', !v));
-}
-
-/* الآلة الحاسبة */
-let expr = '';
-const sciKeys = ['√','x²','π'];
-const keys = [
-  ['C','fn'],['⌫','fn'],['%','fn'],['÷','op'],
-  ['7'],['8'],['9'],['×','op'],
-  ['4'],['5'],['6'],['−','op'],
-  ['1'],['2'],['3'],['+','op'],
-  ['('],[')'],['0'],['.'],
-  ['=','eq']
-];
-sciKeys.forEach(k => {
-  const b = document.createElement('button');
-  b.className = 'k sci locked'; b.textContent = k; b.onclick = () => press(k);
-  $('sciPad').appendChild(b);
-});
-keys.forEach(([k,c]) => {
-  const b = document.createElement('button');
-  b.className = 'k' + (c ? ' ' + c : ''); b.textContent = k;
-  if(k === '=') b.style.gridColumn = '1 / -1';
-  b.setAttribute('aria-label', {'C':'مسح','⌫':'حذف','÷':'قسمة','×':'ضرب','−':'طرح','+':'جمع','=':'يساوي'}[k] || k);
-  b.onclick = () => press(k);
-  $('grid').appendChild(b);
-});
-
-function show(){
-  $('expr').textContent = expr;
-  fit();
-}
-function fit(){
-  const r = $('res'); r.classList.toggle('small', r.textContent.length > 9);
-}
-function setRes(t, err){
-  const r = $('res'); r.textContent = t; r.classList.toggle('err', !!err); fit();
-}
-
-function press(k){
-  if(sciKeys.includes(k) && !premium){
-    return say(token ? 'ادفع 1 Pi لفتح الدوال العلمية' : 'سجّلي الدخول بـ Pi أولاً');
+$('sendBtn').onclick = async () => {
+  if (!HAS_PI) return say('افتح التطبيق من داخل Pi Browser', 'err');
+  $('sendBtn').disabled = true;
+  say('جاري إرسال 1 Pi لمحفظتك...');
+  try {
+    const r = await api('/api/send');
+    say('تم الإرسال. رقم العملية: ' + (r.txid || ''), 'ok');
+  } catch (e) {
+    say('خطأ: ' + e.message, 'err');
+    $('sendBtn').disabled = false;
   }
-  if(k === 'C'){ expr = ''; setRes('0'); }
-  else if(k === '⌫'){ expr = expr.slice(0,-1); }
-  else if(k === '='){ return calc(); }
-  else if(k === '√') expr += '√(';
-  else if(k === 'x²') expr += '^2';
-  else expr += k;
-  if(k !== 'C') setRes(expr === '' ? '0' : $('res').textContent);
-  $('expr').textContent = expr;
+};
+
+/* ===== لعبة الذاكرة ===== */
+const FACES = ['π','Σ','⚡','🎯','🚀','💎','🔒','⭐'];
+let first = null, lock = false, moves = 0, matched = 0;
+
+$('gameToggle').onclick = () => {
+  const g = $('game');
+  g.classList.toggle('show');
+  if (g.classList.contains('show') && !$('board').children.length) newGame();
+  $('gameToggle').textContent = g.classList.contains('show') ? 'اقفل اللعبة' : 'العب لعبة الذاكرة';
+};
+
+$('resetBtn').onclick = newGame;
+
+function newGame() {
+  const deck = FACES.concat(FACES).sort(() => Math.random() - 0.5);
+  const board = $('board');
+  board.innerHTML = '';
+  first = null; lock = false; moves = 0; matched = 0;
+  $('moves').textContent = '0';
+  $('win').textContent = '';
+  $('rateBox').classList.remove('show');
+  $('thanks').textContent = '';
+  rated = false;
+  paintStars(0);
+  deck.forEach((face) => {
+    const t = document.createElement('div');
+    t.className = 'tile';
+    t.dataset.face = face;
+    t.textContent = face;
+    t.onclick = () => flip(t);
+    board.appendChild(t);
+  });
 }
 
-function calc(){
-  const original = expr;
-  try{
-    let e = expr.replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-')
-      .replace(/π/g,'(3.141592653589793)').replace(/√/g,'Math.sqrt')
-      .replace(/\^/g,'**').replace(/(\d+(\.\d+)?)%/g,'($1/100)');
-    if(!/^[0-9+\-*/().\sMathsqrt]+$/.test(e)) throw 0;
-    const v = Function('"use strict";return (' + e + ')')();
-    if(!isFinite(v)) throw 0;
-    const out = String(+v.toFixed(10));
-    $('expr').textContent = original + ' =';
-    setRes(out); expr = out;
-  }catch{
-    setRes('عبارة غير صحيحة', true); expr = '';
+/* ===== تقييم اللعبة ===== */
+let rated = false;
+
+(function buildStars() {
+  const box = $('stars');
+  for (let i = 1; i <= 5; i++) {
+    const b = document.createElement('button');
+    b.className = 'star';
+    b.textContent = '\u2605';
+    b.setAttribute('aria-label', 'تقييم ' + i + ' من 5');
+    b.onclick = () => submitRating(i);
+    box.appendChild(b);
+  }
+})();
+
+function paintStars(n) {
+  [...$('stars').children].forEach((b, i) => b.classList.toggle('on', i < n));
+}
+
+async function submitRating(n) {
+  if (rated) return;
+  rated = true;
+  paintStars(n);
+  try {
+    const r = await fetch('/api/rate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stars: n }),
+    });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || '');
+    $('thanks').textContent = 'شكراً! تقييمك ' + n + ' من 5';
+    if (j.count) $('avg').textContent = 'متوسط التقييمات: ' + j.avg + ' من 5 (' + j.count + ')';
+  } catch (e) {
+    rated = false;
+    paintStars(0);
+    $('thanks').textContent = 'مش عارفين نسجل تقييمك، جرب تاني';
   }
 }
 
-/* دعم لوحة المفاتيح */
-document.addEventListener('keydown', ev => {
-  const m = {'/':'÷','*':'×','-':'−','Enter':'=','=':'=','Backspace':'⌫','Escape':'C'};
-  const k = m[ev.key] || ev.key;
-  if(/^[0-9+().%]$/.test(k) || ['÷','×','−','=','⌫','C'].includes(k)){
-    ev.preventDefault(); press(k);
+async function loadAvg() {
+  try {
+    const r = await fetch('/api/rate');
+    const j = await r.json();
+    if (j.count) $('avg').textContent = 'متوسط التقييمات: ' + j.avg + ' من 5 (' + j.count + ')';
+  } catch (e) {}
+}
+
+function flip(t) {
+  if (lock || t.classList.contains('flip') || t.classList.contains('done')) return;
+  t.classList.add('flip');
+  if (!first) { first = t; return; }
+  moves++;
+  $('moves').textContent = String(moves);
+  if (first.dataset.face === t.dataset.face) {
+    first.classList.add('done');
+    t.classList.add('done');
+    first = null;
+    matched++;
+    if (matched === FACES.length) {
+      $('win').textContent = 'خلصتها! 🎉';
+      $('rateBox').classList.add('show');
+      loadAvg();
+    }
+    return;
   }
-});
+  lock = true;
+  const a = first, b = t;
+  first = null;
+  setTimeout(() => {
+    a.classList.remove('flip');
+    b.classList.remove('flip');
+    lock = false;
+  }, 700);
+}
 </script>
 </body>
 </html>
